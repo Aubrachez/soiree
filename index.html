@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jeu Emma & Grégoire</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-color: #1e1e1e;
+            --text-color: #ffffff;
+            --accent-emma: #ff4081;
+            --accent-greg: #448aff;
+            --btn-drink: #e53935;
+            --btn-answer: #43a047;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- SCOREBOARD (Haut) --- */
+        .scoreboard {
+            background-color: var(--card-color);
+            padding: 10px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.8rem;
+            border-bottom: 1px solid #333;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .score-col {
+            text-align: center;
+            width: 45%;
+        }
+
+        .score-name {
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .emma-color { color: var(--accent-emma); }
+        .greg-color { color: var(--accent-greg); }
+
+        .score-vals {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .score-icon { margin-right: 4px; }
+
+        /* --- ZONE DE JEU (Centre) --- */
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .current-player-label {
+            font-size: 1rem;
+            opacity: 0.7;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .current-player-name {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 30px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .question-card {
+            background-color: var(--card-color);
+            padding: 25px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #333;
+            transition: transform 0.2s;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            line-height: 1.5;
+        }
+
+        /* --- BOUTONS (Bas) --- */
+        .controls {
+            padding: 20px;
+            padding-bottom: 40px; /* Espace pour les barres de navigation mobile */
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            flex: 1;
+            border: none;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-drink {
+            background-color: var(--btn-drink);
+        }
+
+        .btn-answer {
+            background-color: var(--btn-answer);
+        }
+
+        .btn small {
+            font-size: 0.7rem;
+            font-weight: normal;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
+        /* Animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="scoreboard">
+        <div class="score-col">
+            <div class="score-name emma-color">Emma</div>
+            <div class="score-vals">
+                <span title="Réponses">💬 <span id="score-emma-answer">0</span></span>
+                <span title="Verres">🍷 <span id="score-emma-drink">0</span></span>
+            </div>
+        </div>
+        <div class="score-col">
+            <div class="score-name greg-color">Grégoire</div>
+            <div class="score-vals">
+                <span title="Réponses">💬 <span id="score-greg-answer">0</span></span>
+                <span title="Verres">🍷 <span id="score-greg-drink">0</span></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-area">
+        <div class="current-player-label">C'est au tour de</div>
+        <div id="player-display" class="current-player-name">...</div>
+        
+        <div class="question-card">
+            <div id="question-text" class="question-text">Prêts à jouer ?</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-drink" onclick="handleAction('drink')">
+            Boire
+            <small>Je passe</small>
+        </button>
+        <button class="btn btn-answer" onclick="handleAction('answer')">
+            Répondre
+            <small>Je dis tout</small>
+        </button>
+    </div>
+
+    <script>
+        // --- DONNÉES ---
+        // Tu peux ajouter autant de questions que tu veux ici
+        const initialData = [
+  "Quelle partie de mon corps t’attire le plus quand tu me regardes discrètement ?",
+  "Quelle partie de mon corps tu as le plus envie de toucher là, tout de suite ?",
+  "C’est quoi, pour toi, le détail qui te met instantanément en condition (un parfum, une tenue, une attitude) ?",
+  "Quelle tenue précise tu rêves de me voir porter juste avant qu’on commence ?",
+  "Tu préfères les moments lents et doux ou quand ça devient plus sauvage en général ?",
+  "Si tu devais choisir, tu me préfères dominant(e) ou complètement soumis(e) à tes envies ?",
+  "C’est quoi ton souvenir intime préféré qu’on a vécu tous les deux ?",
+  "Si on devait “refaire” ce moment, qu’est-ce que tu ajouterais pour que ce soit encore plus intense ?",
+  "Quel type de baiser t’excite le plus : lent, mordillé, avec les mains partout, autre ?",
+  "Où est-ce que tu aimes le plus que je t’embrasse quand ça devient vraiment chaud ?",
+  "Est-ce qu’il y a quelque chose que je fais déjà au lit que tu adores, mais que tu n’oses pas trop me demander plus souvent ?",
+  "Et au contraire, un truc que tu aimerais que je fasse plus fort, plus longtemps, ou différemment ?",
+  "Tu es plutôt “on planifie une soirée hot” ou “on se saute dessus spontanément” ?",
+  "Tu fantasmes plus sur un quick rapide et intense ou une longue session où on prend vraiment notre temps ?",
+  "Y a-t-il une ambiance qui t’excite le plus : lumière tamisée, musique, bougies, douche, etc. ?",
+  "Si tu devais choisir un endroit autre que le lit où tu aimerais qu’on le fasse au moins une fois, ce serait où ?",
+  "Est-ce qu’il y a un fantasme “soft” que tu n’as jamais osé dire parce que tu as peur de paraître bizarre ?",
+  "Et ton fantasme vraiment secret, celui que tu hésites à dire à voix haute, il ressemble à quoi ?",
+  "Quand tu penses à moi de façon un peu hot, c’est plutôt une scène romantique ou carrément torride qui te vient en tête ?",
+  "Tu peux me raconter une scène précise (même imaginaire) que tu aimerais qu’on réalise un jour ?",
+  "Quelle est la chose la plus excitante que tu aies faite ou que tu aimerais faire pendant un rapport (jeu de rôle, lieu insolite, accessoires, etc.) ?",
+  "Est-ce qu’il y a une pratique que tu n’as jamais testée mais qui t’intrigue vraiment avec moi ?",
+  "Est-ce qu’il y a un “no-go” clair pour toi au lit, quelque chose que tu ne veux vraiment pas essayer, même pour tester ?",
+  "Si tu devais me donner une “instruction” très précise pour notre prochaine fois, ce serait quoi : quoi faire, où, comment ?",
+  "Est-ce que tu fantasmes parfois sur le fait qu’on se filme ou qu’on se prenne en photo dans un moment intime, même si on ne le fait jamais ?",
+  "Qu’est-ce qui t’excite le plus : entendre ce que je pense de toi, ce que j’ai envie de te faire, ou ce que je veux que tu me fasses ?",
+  "Est-ce qu’il y a une situation du quotidien (genre te voir sortir de la douche, te voir concentrée, te voir en tenue particulière) qui te donne souvent des idées coquines ?",
+  "Tu aimerais qu’on parle plus pendant l’acte (sexy talk, directives, confidences) ou tu préfères surtout le langage du corps ?",
+  "Si on devait créer un “rituel hot” rien qu’à nous (ex: un soir par semaine avec un thème), tu proposerais quoi en premier ?",
+  "Est-ce que tu te sens suffisamment en sécurité avec moi pour oser me dire quand tu veux arrêter, ralentir, ou changer quelque chose sans gêne ?",
+  "Dans quelques années, tu imagines comment l’équilibre entre tendresse et sexualité dans notre couple ?",
+  "Qu’est-ce qui te ferait dire “je suis vraiment comblée” dans notre vie intime dans 5 ou 10 ans ?",
+  "Quels projets concrets t’excitent le plus à imaginer avec moi : voyages, appart/maison, mariage, enfants, projet pro commun, autre ?",
+  "Est-ce qu’il y a un style de vie (plus de voyages, plus casaniers, vivre à l’étranger, vivre proche de la famille, etc.) que tu rêves qu’on construise ensemble ?",
+  "Quelles habitudes de couple tu aimerais qu’on ancre dès maintenant pour que notre relation reste vivante dans la durée (rituels, discussions régulières, moments sans écrans, week-ends, etc.) ?",
+  "Comment tu te vois, toi, évoluer dans le couple : plus expressive, plus confiante, plus indépendante, plus fusionnelle ?",
+  "Y a-t-il un sujet “sérieux” sur notre futur (argent, enfants, lieu de vie, travail, famille) que tu aimerais qu’on explore plus calmement un autre jour ?",
+  "Quand tu te projettes loin avec moi, qu’est-ce qui te rassure le plus dans notre relation, et qu’est-ce qui t’inquiète un peu ?",
+  "Quel type de “vieux couple” tu aimerais qu’on devienne : très taquins, très câlins, très aventuriers, entourés d’amis/famille, très posés, etc. ?",
+  "Si tu devais choisir un grand projet qu’on lance ensemble dans les 2–3 prochaines années (gros voyage, déménagement, achat, entreprise, bébé, autre), ce serait quoi en priorité ?",
+  "Quand tu te remémores nos moments au lit, c’est lequel qui te donne le plus envie de recommencer tout de suite, et pourquoi ?",
+  "Y a-t-il un “move” que je fais qui te rend complètement dingue, mais dont tu ne m’as jamais parlé clairement ?",
+  "Est-ce qu’il y a une chose que tu aimerais que je te chuchote à l’oreille pendant qu’on fait l’amour ?",
+  "Si tu devais choisir une lingerie ou une tenue précise pour me rendre fou/folle, ce serait quoi exactement ?",
+  "Tu préfères qu’on prenne notre temps pendant des heures, ou plusieurs fois plus courtes dans la même journée ?",
+  "Est-ce que tu aimerais qu’on essaye un jeu du type action ou vérité, mais version uniquement hot, juste entre nous ?",
+  "Tu serais prête à m’envoyer des messages vraiment chauds dans la journée pour me faire patienter jusqu’au soir ?",
+  "Est-ce qu’il y a un scénario de jeu de rôle qui t’excite (bar, inconnu, bureau, prof/élève, etc.) mais que tu n’as jamais osé avouer ?",
+  "Est-ce que l’idée qu’on sorte un peu de notre zone de confort au lit t’excite ou te fait plutôt peur, et pourquoi ?",
+  "Tu as déjà imaginé qu’on utilise un jour un jouet ou un accessoire ensemble, ou ce n’est pas du tout ton délire ?",
+  "Quand tu penses à nous dans 10 ans, qu’est-ce que tu aimerais ressentir encore exactement pareil qu’aujourd’hui, et qu’est-ce que tu aimerais voir évoluer ?",
+  "Est-ce que tu t’imagines plutôt vivre avec moi en ville, à la campagne ou carrément à l’étranger à long terme ?",
+  "Quels grands projets de vie sont importants pour toi (mariage, enfants, acheter, voyager, créer quelque chose ensemble), et lesquels tu vois vraiment possibles avec moi ?",
+  "Qu’est-ce qui, à ton avis, pourrait nous faire le plus de bien pour durer longtemps (thérapie de couple préventive, rituels, temps solo, projets communs, etc.) ?",
+  "Comment tu imagines notre façon de gérer les grosses galères de la vie plus tard (argent, santé, boulot, famille) : plutôt team “on affronte ensemble”, “on se protège l’un l’autre”, autre ?",
+  "Est-ce que tu as un “dealbreaker” à long terme, un truc qui ferait que tu ne pourrais plus te projeter avec quelqu’un (valeurs, fidélité, enfants, respect, etc.) ?",
+  "Si on se marie ou qu’on s’installe pour de bon, qu’est-ce qui serait le plus important pour toi au quotidien pour te sentir à ta place dans notre vie à deux ?",
+  "Tu aimerais qu’on ait quels types de rituels à long terme (voyage annuel, soirée couple fixe, projets caritatifs, sport ensemble, etc.) pour ne pas tomber dans la routine ?",
+  "Quand tu réfléchis à notre futur, qu’est-ce qui te rassure le plus chez moi, et qu’est-ce qui te fait parfois un peu peur ou te fait douter ?",
+  "En pensant aux prochaines années, qu’est-ce que tu aimerais qu’on “construise” ensemble en priorité : plus de stabilité, plus d’aventure, plus de profondeur, plus de liberté ?",
+  "Quelle est une blessure ou une peur du passé que tu as encore peur de me montrer complètement ?",
+  "Y a-t-il un sujet sur toi (famille, ex, corps, santé mentale) dont tu as encore honte ou que tu protèges beaucoup, même avec moi ?",
+  "Quand tu ne vas vraiment pas bien, qu’est-ce que tu aimerais que je fasse concrètement pour que tu te sentes soutenue, même si tu ne dis rien ?",
+  "Qu’est-ce que tu trouves le plus difficile dans le fait de faire confiance à quelqu’un sur le long terme, et comment je peux t’aider là-dessus ?",
+  "Est-ce qu’il y a une partie de ton corps que tu n’aimes pas, mais que tu aimerais réussir à accepter un jour, peut-être aussi grâce à mon regard sur toi ?",
+  "Quel est le moment où tu t’es sentie le plus vulnérable avec moi, et est-ce que tu t’es sentie suffisamment en sécurité à ce moment-là ?",
+  "Qu’est-ce que tu n’oserais jamais raconter à presque personne, mais que tu pourrais peut-être envisager de me confier un jour si on continue à se construire comme ça ?",
+  "Quelle est la chose la plus précieuse que tu sens que notre relation t’apporte, émotionnellement, que tu n’avais jamais eue avant ?",
+  "Quand tu penses à l’amour “idéal”, qu’est-ce qui compte le plus pour toi : la passion, la sécurité, la liberté, la complicité, la croissance personnelle ?",
+  "Qu’est-ce que tu aurais peur de perdre si un jour on se séparait : un certain type de regard sur toi, une façon de te sentir aimée, une sécurité, un projet, autre ?",
+  "Tu préfères que je t’embrasse partout sauf là où tu veux, ou que je commence direct par là où tu veux le plus ?",
+  "Tu préfères un câlin torride de 5 min ou un baiser passionné de 30 secondes ?",
+  "Tu préfères qu’on se déshabille mutuellement lentement ou que je te l’arrache comme un animal ?",
+  "Tu préfères que je te masse les pieds ou que je te masse les seins/fesses ?",
+  "Tu préfères un slow sensuel ou un quickie rapide et intense ?",
+  "Tu préfères que je te porte jusqu’au lit ou qu’on y aille en se touchant partout en chemin ?",
+  "Tu préfères que je te chuchote des trucs sales à l’oreille ou que je te dise direct ce que je veux te faire ?",
+  "Tu préfères une nuit entière à explorer ou plusieurs petits coups rapides dans la journée ?",
+  "Tu préfères que je te bande les yeux ou que tu me bandes les yeux ?",
+  "Tu préfères un bain moussant tous nus ou une douche brûlante collés ?",
+  "Tu préfères dominer complètement ou être dominé(e) sans limites ?",
+  "Tu préfères du sexe avec des mots très sales ou juste des gémissements et du silence ?",
+  "Tu préfères qu’on utilise des jouets ou juste nos corps ?",
+  "Tu préfères me mordre ou que je te morde ?",
+  "Tu préfères du sexe en silence total ou en criant fort ?",
+  "Tu préfères que je te surprenne avec un fantasme ou qu’on en parle avant ?",
+  "Tu préfères du sexe en extérieur (forêt, voiture) ou dans un lieu public discret ?",
+  "Tu préfères que je te tire les cheveux ou que je t’attrape les poignets ?",
+  "Tu préfères un jeu de rôle (inconnus au bar) ou du sexe “normal” mais ultra intense ?",
+  "Tu préfères qu’on se filme (pour nous seuls) ou qu’on reste 100% privé ?",
+  "Tu préfères un orgasme de 10 secondes explosif ou 5 orgasmes de 2 secondes ?",
+  "Tu préfères que je te chatouille pendant qu’on fait l’amour ou que je te chatouille les zones sensibles ?",
+  "Tu préfères du sexe avec de la chantilly partout ou du chocolat fondu ?",
+  "Tu préfères que je te porte en levrette ou que tu me chevauches à fond ?",
+  "Tu préfères un 69 parfait ou du sexe classique mais avec des gifles légères ?",
+  "Tu préfères que je te doigte ou que je te lèche ?",
+  "Tu préfères du sexe bourré d’humour (rigoler en plein milieu) ou ultra sérieux et intense ?",
+  "Tu préfères qu’on recommence 3 fois en une nuit ou une seule fois parfaite de 2h ?",
+  "Tu préfères que je te réveille avec ma bouche ou avec mon sexe ?",
+  "Tu préfères tester un trio imaginaire (on en parle) ou un vrai (même pas sérieux, juste pour rire) ?",
+  "Quelle est la première chose que tu as réellement remarquée chez moi le jour de notre rencontre ?",
+  "Si on pouvait partir vivre n'importe où demain, sans aucune contrainte, quelle destination choisirais-tu ?",
+  "Quel est le plus beau compliment qu'on t'ait jamais fait, et pourquoi t'a-t-il autant marqué ?",
+  "Y a-t-il une passion ou un hobby que tu as toujours eu envie de tester sans jamais oser franchir le pas ?",
+  "Quelle est ta plus grande fierté personnelle dont tu parles rarement ?",
+  "Si tu pouvais changer une seule chose dans la façon dont tu as été élevé(e), ce serait quoi ?",
+  "Quelle est ta définition d'une journée parfaite, du réveil jusqu'au coucher ?",
+  "Quel trait de ma personnalité t'apaise le plus quand tu traverses une période de stress ?",
+  "Si notre vie de couple était un film, quel en serait le genre et qui jouerait nos rôles ?",
+  "Quel est le souvenir d'enfance, même tout simple, qui te fait sourire à tous les coups ?",
+  "Qu'est-ce qui te fait te sentir le plus aimé(e) au quotidien : des paroles, des gestes, ou du temps passé ensemble ?",
+  "Si tu devais me décrire en seulement trois mots à quelqu'un qui ne me connaît pas du tout, lesquels choisirais-tu ?",
+  "Quelle est la leçon de vie la plus importante que tu aies apprise à la suite d'un échec ?",
+  "Y a-t-il une chanson ou un artiste qui te fait instantanément penser à nous deux ?",
+  "Quelle est l'habitude la plus bizarre ou la plus drôle que tu as quand tu es seul(e) chez toi ?",
+  "Si tu pouvais acquérir un super-pouvoir pendant seulement 24 heures, lequel choisirais-tu et que ferais-tu ?",
+  "Quel est l'endroit physique (ou l'état d'esprit) où tu te sens le plus en sécurité au monde ?",
+  "Qu'est-ce qui t'attire le plus chez quelqu'un, au-delà de l'apparence physique ?",
+  "Si on gagnait une somme immense au loto demain, quelle serait la toute première chose que tu voudrais qu'on fasse ensemble ?",
+  "Quel est le défi le plus difficile que tu as surmonté et qui a fait de toi la personne que tu es aujourd'hui ?",
+  "Si tu pouvais poser une seule question à ton 'moi' du futur dans 20 ans, ce serait quoi ?",
+  "Quel est le petit rituel entre nous que tu préfères et que tu ne voudrais jamais perdre ?",
+  "Y a-t-il une peur irrationnelle que tu as toujours gardée pour toi ?",
+  "Quel est le voyage qu'on n'a pas encore fait et qui te fait le plus rêver ?",
+  "Quelle est la qualité que tu admires le plus chez tes parents ou tes modèles, et que tu essaies de reproduire ?"
+];
+
+        // Copie pour gestion du tirage sans remise
+        let questions = [...initialData];
+
+        // --- ÉTAT DU JEU ---
+        const players = [
+            { id: 'emma', name: "Emma", colorClass: "emma-color", answers: 0, drinks: 0 },
+            { id: 'greg', name: "Grégoire", colorClass: "greg-color", answers: 0, drinks: 0 }
+        ];
+
+        let currentPlayerIndex = 0; // 0 pour Emma, 1 pour Grégoire
+
+        // --- ÉLÉMENTS DOM ---
+        const uiPlayerName = document.getElementById('player-display');
+        const uiQuestion = document.getElementById('question-text');
+        
+        const uiScores = {
+            emma: {
+                answer: document.getElementById('score-emma-answer'),
+                drink: document.getElementById('score-emma-drink')
+            },
+            greg: {
+                answer: document.getElementById('score-greg-answer'),
+                drink: document.getElementById('score-greg-drink')
+            }
+        };
+
+        // --- LOGIQUE ---
+
+        function initGame() {
+            // Mélanger les questions au début
+            questions.sort(() => Math.random() - 0.5);
+            updateUI();
+            nextQuestion();
+        }
+
+        function updateUI() {
+            const player = players[currentPlayerIndex];
+            
+            // Mise à jour du nom du joueur
+            uiPlayerName.textContent = player.name;
+            uiPlayerName.className = "current-player-name " + player.colorClass;
+
+            // Mise à jour des scores
+            uiScores.emma.answer.textContent = players[0].answers;
+            uiScores.emma.drink.textContent = players[0].drinks;
+            uiScores.greg.answer.textContent = players[1].answers;
+            uiScores.greg.drink.textContent = players[1].drinks;
+        }
+
+        function nextQuestion() {
+            if (questions.length === 0) {
+                uiQuestion.textContent = "Plus de questions ! Le jeu est terminé 🏁";
+                document.querySelector('.controls').style.display = 'none';
+                return;
+            }
+
+            // Animation
+            const card = document.querySelector('.question-card');
+            card.classList.remove('fade-in');
+            void card.offsetWidth; // Trigger reflow
+            card.classList.add('fade-in');
+
+            // Prendre la dernière question et la retirer de la liste
+            const q = questions.pop();
+            uiQuestion.textContent = q;
+        }
+
+        function handleAction(action) {
+            const player = players[currentPlayerIndex];
+
+            // Mise à jour des stats
+            if (action === 'answer') {
+                player.answers++;
+            } else if (action === 'drink') {
+                player.drinks++;
+            }
+
+            // Changement de joueur
+            currentPlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
+
+            // Mise à jour de l'interface et question suivante
+            updateUI();
+            nextQuestion();
+        }
+
+        // Lancement
+        initGame();
+
+    </script>
+</body>
+</html>
